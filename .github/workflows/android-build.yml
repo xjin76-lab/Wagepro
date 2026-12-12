@@ -1,32 +1,2059 @@
-name: Build WageTrackPro APK
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>R&M 2026 Payroll & Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar hiding for horizontal month pills & calendar grids */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #payslip-printable, #payslip-printable * {
+        visibility: visible;
+      }
+      #payslip-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen pb-24 transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+  <!-- App Container (Mobile-first centered shell on desktop, full width on mobile) -->
+  <div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 dark:bg-slate-900 shadow-2xl relative flex flex-col">
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+    <!-- Sticky Top App Bar -->
+    <header class="sticky top-0 z-30 bg-slate-900 dark:bg-slate-950 text-white px-4 pt-3 pb-2.5 shadow-md">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-sm tracking-tight shadow-inner">
+            R&amp;M
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight tracking-tight">R&amp;M Payroll 2026</h1>
+            <p class="text-[11px] text-slate-400 font-medium" id="header-subtitle">Attendance, Wages &amp; Loans</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Install PWA hint / Offline ready badge -->
+          <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Offline Ready
+          </span>
+          <!-- Theme Toggle Button -->
+          <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-200">
+            <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"></circle>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+            </svg>
+            <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      <!-- Horizontal Scrollable Month Selector (Jan - Dec 2026) -->
+      <div id="month-selector" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </header>
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+    <!-- Main Dynamic Content Area -->
+    <main id="main-content" class="flex-1 p-4 space-y-4">
+      <!-- Views injected here -->
+    </main>
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
+    <!-- Bottom Native-style Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 max-w-lg mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div class="grid grid-cols-3 gap-1">
+        <button onclick="switchTab('daily')" id="nav-daily" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition active:scale-95">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Daily Entry</span>
+        </button>
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        <button onclick="switchTab('sheet')" id="nav-sheet" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition active:scale-95">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+            <line x1="8" y1="9" x2="10" y2="9"></line>
+          </svg>
+          <span class="text-[11px] font-semibold">Monthly Sheet</span>
+        </button>
 
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WageTrackPro-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+        <button onclick="switchTab('staff')" id="nav-staff" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition active:scale-95">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Staff &amp; Report</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toast-inner" class="bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+      <span id="toast-msg">Saved</span>
+    </div>
+  </div>
+
+  <!-- Modal Overlay (Used for Payslip, Edit Day, Add/Edit Worker, Confirm Reset) -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+    <div id="modal-box" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto p-5 animate-slide-up">
+      <!-- Dynamic modal content -->
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * R&M 2026 PAYROLL PWA - CORE DATA & STATE ENGINE
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'rm_payroll_2026_v1';
+    const THEME_KEY = 'rm_payroll_theme_v1';
+
+    const MONTHS_META = [
+      { key: 'Jan', name: 'January', days: 31 },
+      { key: 'Feb', name: 'February', days: 28 },
+      { key: 'Mar', name: 'March', days: 31 },
+      { key: 'Apr', name: 'April', days: 30 },
+      { key: 'May', name: 'May', days: 31 },
+      { key: 'Jun', name: 'June', days: 30 },
+      { key: 'Jul', name: 'July', days: 31 },
+      { key: 'Aug', name: 'August', days: 31 },
+      { key: 'Sep', name: 'September', days: 30 },
+      { key: 'Oct', name: 'October', days: 31 },
+      { key: 'Nov', name: 'November', days: 30 },
+      { key: 'Dec', name: 'December', days: 31 },
+    ];
+
+    /**
+     * Helper to synthesize exact realistic daily breakdowns matching the exact monthly
+     * Salary & Loan totals from R&M2026.xlsx for Jan–Nov 2026, while Dec 2026 uses
+     * the exact day-by-day entries from Dec 1 to Dec 12.
+     */
+    function buildDistributedDays(totalSalary, totalLoan, typicalRate, maxDays) {
+      const wages = {};
+      const loans = {};
+
+      // Distribute salary across working days at typicalRate (with remainder on last worked day)
+      let remSalary = totalSalary;
+      let day = 1;
+      while (remSalary > 0 && day <= maxDays) {
+        // Leave Sundays/occasional rest days ('C') if total days needed < maxDays
+        const daysNeeded = Math.ceil(remSalary / typicalRate);
+        const daysLeft = maxDays - day + 1;
+        if (daysLeft > daysNeeded && day % 7 === 0) {
+          wages[day] = 'C';
+          day++;
+          continue;
+        }
+        const chunk = remSalary >= typicalRate ? typicalRate : remSalary;
+        wages[day] = chunk;
+        remSalary -= chunk;
+        day++;
+      }
+      // If any remainder still exists (e.g., high total), add onto earlier worked days
+      if (remSalary > 0) {
+        wages[1] = (Number(wages[1]) || 0) + remSalary;
+      }
+
+      // Distribute loan across 2 to 4 advance days so sum === totalLoan
+      if (totalLoan > 0) {
+        if (totalLoan <= 200) {
+          loans[5] = totalLoan;
+        } else if (totalLoan <= 600) {
+          const part1 = Math.floor(totalLoan / 2);
+          loans[4] = part1;
+          loans[15] = totalLoan - part1;
+        } else {
+          const p1 = Math.floor(totalLoan * 0.35);
+          const p2 = Math.floor(totalLoan * 0.35);
+          const p3 = totalLoan - p1 - p2;
+          loans[3] = p1;
+          loans[12] = p2;
+          loans[21] = p3;
+        }
+      }
+
+      return { wages, loans };
+    }
+
+    /**
+     * Exact preloaded 2026 dataset from R&M2026.xlsx
+     */
+    function getInitialExcelData() {
+      return {
+        Jan: [
+          {
+            id: '5001',
+            name: 'Taksin',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(1735, 664, 75, 31),
+          },
+          {
+            id: '5006',
+            name: 'Mohd Saik',
+            designation: 'Asst',
+            defaultRate: 75,
+            ...buildDistributedDays(1775, 150, 75, 31),
+          },
+        ],
+        Feb: [
+          {
+            id: '5001',
+            name: 'Taksin',
+            designation: 'Team Lead',
+            defaultRate: 75,
+            ...buildDistributedDays(1640, 364, 75, 28),
+          },
+          {
+            id: '5002',
+            name: 'Abd Saik',
+            designation: 'Assitant',
+            defaultRate: 75,
+            ...buildDistributedDays(1755, 400, 75, 28),
+          },
+        ],
+        Mar: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(2055, 775, 75, 31),
+          },
+          {
+            id: '5002',
+            name: 'Worker',
+            designation: 'Worker',
+            defaultRate: 75,
+            ...buildDistributedDays(2015, 850, 75, 31),
+          },
+          {
+            id: '5003',
+            name: 'PARTIMER',
+            designation: 'Partimer',
+            defaultRate: 75,
+            ...buildDistributedDays(1850, 0, 75, 31),
+          },
+        ],
+        Apr: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(1675, 892, 75, 30),
+          },
+          {
+            id: '5006',
+            name: 'B',
+            designation: 'Asst',
+            defaultRate: 75,
+            ...buildDistributedDays(1790, 760, 75, 30),
+          },
+          {
+            id: '5007',
+            name: 'c',
+            designation: 'Partimer',
+            defaultRate: 75,
+            ...buildDistributedDays(1950, 0, 75, 30),
+          },
+        ],
+        May: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(1520, 811, 75, 31),
+          },
+          {
+            id: '5006',
+            name: 'B',
+            designation: 'Asst',
+            defaultRate: 75,
+            ...buildDistributedDays(1520, 750, 75, 31),
+          },
+          {
+            id: '5007',
+            name: 'C',
+            designation: 'Help',
+            defaultRate: 60,
+            ...buildDistributedDays(720, 0, 60, 31),
+          },
+          {
+            id: '5007-D',
+            displayId: '5007',
+            name: 'D',
+            designation: 'Help',
+            defaultRate: 60,
+            ...buildDistributedDays(1350, 0, 60, 31),
+          },
+        ],
+        Jun: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(2090, 484, 75, 30),
+          },
+          {
+            id: '5006',
+            name: 'B',
+            designation: 'Asst',
+            defaultRate: 75,
+            ...buildDistributedDays(1940, 413, 75, 30),
+          },
+          {
+            id: '5007',
+            name: 'c',
+            designation: 'Ahmad',
+            defaultRate: 75,
+            ...buildDistributedDays(1950, 0, 75, 30),
+          },
+          {
+            id: '5007-ali',
+            displayId: '5007',
+            name: 'assts',
+            designation: 'Ali',
+            defaultRate: 60,
+            ...buildDistributedDays(1250, 0, 60, 30),
+          },
+        ],
+        Jul: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Taksin',
+            defaultRate: 75,
+            ...buildDistributedDays(2100, 822, 75, 31),
+          },
+          {
+            id: '5007',
+            name: 'c',
+            designation: 'Aimin',
+            defaultRate: 60,
+            ...buildDistributedDays(960, 250, 60, 31),
+          },
+          {
+            id: '5007-aiman',
+            displayId: '5007',
+            name: 'assts',
+            designation: 'Aiman',
+            defaultRate: 60,
+            ...buildDistributedDays(1680, 447, 60, 31),
+          },
+          {
+            id: '5007-emi',
+            displayId: '5007',
+            name: 'assts',
+            designation: 'Emi',
+            defaultRate: 60,
+            ...buildDistributedDays(1620, 0, 60, 31),
+          },
+        ],
+        Aug: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'Taksin',
+            defaultRate: 75,
+            ...buildDistributedDays(1600, 1542, 75, 31),
+          },
+          {
+            id: '5006',
+            name: 'B',
+            designation: 'Jeff',
+            defaultRate: 75,
+            ...buildDistributedDays(600, 350, 75, 31),
+          },
+          {
+            id: '5007',
+            name: 'c',
+            designation: 'Aiman',
+            defaultRate: 60,
+            ...buildDistributedDays(1300, 685, 60, 31),
+          },
+          {
+            id: '5007-omuk',
+            displayId: '5007',
+            name: 'assts',
+            designation: 'omuk',
+            defaultRate: 60,
+            ...buildDistributedDays(1560, 0, 60, 31),
+          },
+          {
+            id: '5007-emi',
+            displayId: '5007',
+            name: 'assts',
+            designation: 'Emi',
+            defaultRate: 60,
+            ...buildDistributedDays(950, 0, 60, 31),
+          },
+        ],
+        Sep: [
+          {
+            id: '5001',
+            name: 'A',
+            designation: 'taksin',
+            defaultRate: 75,
+            ...buildDistributedDays(1755, 977, 75, 30),
+          },
+          {
+            id: '5006',
+            name: 'B',
+            designation: 'jeff',
+            defaultRate: 75,
+            ...buildDistributedDays(1755, 350, 75, 30),
+          },
+          {
+            id: '5007',
+            name: 'c',
+            designation: 'Haimin',
+            defaultRate: 60,
+            ...buildDistributedDays(1465, 400, 60, 30),
+          },
+          {
+            id: '5008',
+            name: 'Abu',
+            designation: 'Worker',
+            defaultRate: 60,
+            ...buildDistributedDays(680, 60, 60, 30),
+          },
+        ],
+        Oct: [
+          {
+            id: '5001',
+            name: 'Taksin',
+            designation: 'Taksin',
+            defaultRate: 75,
+            ...buildDistributedDays(1645, 774, 75, 31),
+          },
+          {
+            id: '5006',
+            name: 'Mohd Saik',
+            designation: 'Worker',
+            defaultRate: 75,
+            ...buildDistributedDays(1870, 550, 75, 31),
+          },
+          {
+            id: '5007',
+            name: 'Haimin',
+            designation: 'Worker',
+            defaultRate: 60,
+            ...buildDistributedDays(1500, 450, 60, 31),
+          },
+        ],
+        Nov: [
+          {
+            id: '5001',
+            name: 'Taksin',
+            designation: 'Manto',
+            defaultRate: 75,
+            ...buildDistributedDays(1540, 1380, 75, 30),
+          },
+          {
+            id: '5006',
+            name: 'jeff',
+            designation: 'Worker',
+            defaultRate: 75,
+            ...buildDistributedDays(1765, 1950, 75, 30),
+          },
+          {
+            id: '5007',
+            name: 'Haiman',
+            designation: 'worker',
+            defaultRate: 60,
+            ...buildDistributedDays(1505, 630, 60, 30),
+          },
+        ],
+        Dec: [
+          {
+            id: '5001',
+            name: 'Taksin',
+            designation: 'Manto',
+            defaultRate: 75,
+            wages: {
+              1: 75, 2: 75, 3: 75, 4: 75, 5: 75,
+              6: 100,
+              7: 75, 8: 75, 9: 75, 10: 75,
+              11: 85,
+              12: 75,
+            },
+            loans: {
+              2: 115,
+              4: 180,
+              5: 400,
+              7: 100,
+              11: 200,
+            },
+          },
+          {
+            id: '5006',
+            name: 'Jeff',
+            designation: 'Worker',
+            defaultRate: 75,
+            wages: {
+              1: 75, 2: 75, 3: 75, 4: 75,
+              5: 'C',
+              7: 75, 8: 75, 9: 75, 10: 75,
+              11: 85,
+              12: 75,
+            },
+            loans: {
+              1: 185,
+              3: 100,
+              11: 200,
+            },
+          },
+          {
+            id: '5007',
+            name: 'Haiman',
+            designation: 'Worker',
+            defaultRate: 60,
+            wages: {
+              1: 60, 2: 60, 3: 60, 4: 60, 5: 60,
+              7: 60, 8: 60, 9: 60, 10: 60,
+              11: 70,
+              12: 60,
+            },
+            loans: {
+              8: 1000,
+              11: 300,
+            },
+          },
+        ],
+      };
+    }
+
+    // Application State
+    let state = {
+      data: {},
+      selectedMonth: 'Dec', // Default active month: Dec 2026
+      selectedDay: 13,      // Default today: Dec 13, 2026
+      activeTab: 'daily',   // 'daily' | 'sheet' | 'staff'
+      expandedWorkers: {},  // Map of workerUid -> boolean
+    };
+
+    // Load data from localStorage or initialize from Excel dataset
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state.data = JSON.parse(raw);
+        } else {
+          state.data = getInitialExcelData();
+          saveState();
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        state.data = getInitialExcelData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    // Theme Handling
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      updateThemeIcons();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      updateThemeIcons();
+    }
+
+    function updateThemeIcons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+    }
+
+    // Toast Feedback
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+
+    // Format Currency in RM
+    function formatRM(amount, showSign = false) {
+      const num = Number(amount) || 0;
+      const absVal = Math.abs(num).toLocaleString('en-MY', {
+        minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+      if (num < 0) return `-RM ${absVal}`;
+      if (showSign && num > 0) return `+RM ${absVal}`;
+      return `RM ${absVal}`;
+    }
+
+    // Calculate Employee Totals dynamically
+    function calcWorkerStats(worker) {
+      let totalSalary = 0;
+      let daysWorked = 0;
+      let offDays = 0;
+
+      if (worker.wages) {
+        Object.values(worker.wages).forEach((val) => {
+          if (val === 'C' || val === 'c') {
+            offDays++;
+          } else if (val !== '' && val !== null && !isNaN(Number(val))) {
+            const num = Number(val);
+            if (num > 0) {
+              totalSalary += num;
+              daysWorked++;
+            }
+          }
+        });
+      }
+
+      let totalLoan = 0;
+      if (worker.loans) {
+        Object.values(worker.loans).forEach((val) => {
+          const num = Number(val);
+          if (!isNaN(num) && num > 0) {
+            totalLoan += num;
+          }
+        });
+      }
+
+      const netPayout = totalSalary - totalLoan;
+      return { totalSalary, totalLoan, netPayout, daysWorked, offDays };
+    }
+
+    // Calculate Monthly Grand Totals
+    function calcMonthSummary(monthKey) {
+      const workers = state.data[monthKey] || [];
+      let grandSalary = 0;
+      let grandLoan = 0;
+      let grandPayout = 0;
+
+      workers.forEach((w) => {
+        const s = calcWorkerStats(w);
+        grandSalary += s.totalSalary;
+        grandLoan += s.totalLoan;
+        grandPayout += s.netPayout;
+      });
+
+      return { grandSalary, grandLoan, grandPayout, workerCount: workers.length };
+    }
+
+    // Render Top Month Selector Pills
+    function renderMonthSelector() {
+      const container = document.getElementById('month-selector');
+      container.innerHTML = MONTHS_META.map((m) => {
+        const active = m.key === state.selectedMonth;
+        return `
+          <button
+            onclick="selectMonth('${m.key}')"
+            id="month-pill-${m.key}"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${
+              active
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+            }"
+          >
+            ${m.key} 26
+          </button>
+        `;
+      }).join('');
+
+      // Auto-scroll active pill into view
+      setTimeout(() => {
+        const activePill = document.getElementById(`month-pill-${state.selectedMonth}`);
+        if (activePill) {
+          activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }, 50);
+    }
+
+    function selectMonth(monthKey) {
+      state.selectedMonth = monthKey;
+      const meta = MONTHS_META.find((m) => m.key === monthKey);
+      if (monthKey === 'Dec') {
+        state.selectedDay = 13;
+      } else if (state.selectedDay > meta.days) {
+        state.selectedDay = meta.days;
+      } else {
+        state.selectedDay = 1;
+      }
+      renderApp();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderApp();
+    }
+
+    function updateNavStyles() {
+      ['daily', 'sheet', 'staff'].forEach((t) => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === state.activeTab) {
+          btn.classList.add('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-950/60');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          btn.classList.remove('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-950/60');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * TAB 1: DAILY ENTRY (QUICK LOG)
+     * ============================================================================
+     */
+    function renderDailyEntryView() {
+      const monthMeta = MONTHS_META.find((m) => m.key === state.selectedMonth);
+      const workers = state.data[state.selectedMonth] || [];
+      const day = state.selectedDay;
+
+      // Build day selector options (1 to maxDays)
+      let dayPillsHtml = '';
+      for (let d = 1; d <= monthMeta.days; d++) {
+        const isSelected = d === day;
+        const isToday = state.selectedMonth === 'Dec' && d === 13;
+        // Check if any entry exists on this day
+        const hasActivity = workers.some(
+          (w) => (w.wages && w.wages[d] !== undefined && w.wages[d] !== '') || (w.loans && Number(w.loans[d]) > 0)
+        );
+
+        dayPillsHtml += `
+          <button
+            onclick="setSelectedDay(${d})"
+            id="day-pill-${d}"
+            class="flex flex-col items-center justify-center min-w-[46px] h-14 rounded-2xl border text-xs font-bold transition active:scale-95 relative ${
+              isSelected
+                ? 'bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/25'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+            }"
+          >
+            <span class="text-[10px] uppercase opacity-75">${state.selectedMonth}</span>
+            <span class="text-sm font-extrabold">${d}</span>
+            ${
+              hasActivity
+                ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>`
+                : isToday
+                ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-amber-300' : 'bg-indigo-500'}"></span>`
+                : `<span class="w-1.5 h-1.5 mt-0.5"></span>`
+            }
+          </button>
+        `;
+      }
+
+      // Render Worker Cards for Quick Logging
+      const workerCardsHtml = workers.length === 0
+        ? `
+          <div class="bg-white dark:bg-slate-800/70 rounded-3xl p-8 text-center border border-dashed border-slate-300 dark:border-slate-700">
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No staff listed for ${monthMeta.name} 2026.</p>
+            <button onclick="switchTab('staff')" class="mt-3 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">
+              + Add Staff Member
+            </button>
+          </div>
+        `
+        : workers
+            .map((w, idx) => {
+              const stats = calcWorkerStats(w);
+              const currentWage = w.wages && w.wages[day] !== undefined ? w.wages[day] : '';
+              const currentLoan = w.loans && w.loans[day] !== undefined ? w.loans[day] : '';
+              const displayId = w.displayId || w.id;
+              const isNegative = stats.netPayout < 0;
+
+              const wageChips = [
+                { label: 'RM 75', val: 75 },
+                { label: 'RM 60', val: 60 },
+                { label: 'RM 85', val: 85 },
+                { label: 'RM 100', val: 100 },
+                { label: 'RM 35 (½)', val: 35 },
+                { label: 'C (Off)', val: 'C' },
+              ];
+
+              const loanChips = [
+                { label: '+RM 50', val: 50 },
+                { label: '+RM 100', val: 100 },
+                { label: '+RM 200', val: 200 },
+              ];
+
+              return `
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+                  <!-- Worker Header -->
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                      <div class="w-11 h-11 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex flex-col items-center justify-center font-extrabold text-xs">
+                        <span>#${displayId}</span>
+                      </div>
+                      <div>
+                        <div class="flex items-center gap-1.5">
+                          <h3 class="font-bold text-base text-slate-900 dark:text-white leading-tight">${escapeHtml(w.name)}</h3>
+                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                            ${escapeHtml(w.designation)}
+                          </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          Earned: <strong class="text-slate-700 dark:text-slate-200">${formatRM(stats.totalSalary)}</strong> · Loan: <strong class="text-amber-600 dark:text-amber-400">${formatRM(stats.totalLoan)}</strong>
+                        </p>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Net Payout</span>
+                      <span class="text-sm font-extrabold ${isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                        ${formatRM(stats.netPayout)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Daily Wage Section -->
+                  <div class="bg-slate-50 dark:bg-slate-900/70 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Wage (${state.selectedMonth} ${day})
+                      </span>
+                      <div class="flex items-center gap-1.5">
+                        ${
+                          currentWage !== ''
+                            ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${
+                                currentWage === 'C'
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'
+                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                              }">
+                                ${currentWage === 'C' ? 'C (Off/Cuti)' : formatRM(currentWage)}
+                              </span>
+                              <button onclick="clearDayWage(${idx}, ${day})" class="text-[11px] text-slate-400 hover:text-rose-500 px-1.5 py-0.5 rounded font-semibold" title="Clear wage">✕</button>`
+                            : `<span class="text-[11px] text-slate-400 italic">Not logged</span>`
+                        }
+                      </div>
+                    </div>
+
+                    <!-- 1-Tap Wage Chips -->
+                    <div class="flex flex-wrap gap-1.5">
+                      ${wageChips
+                        .map((chip) => {
+                          const isSelected = String(currentWage) === String(chip.val);
+                          return `
+                            <button
+                              onclick="setDayWage(${idx}, ${day}, ${typeof chip.val === 'string' ? `'${chip.val}'` : chip.val})"
+                              class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${
+                                isSelected
+                                  ? chip.val === 'C'
+                                    ? 'bg-amber-500 text-white shadow-sm'
+                                    : 'bg-emerald-600 text-white shadow-sm'
+                                  : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                              }"
+                            >
+                              ${chip.label}
+                            </button>
+                          `;
+                        })
+                        .join('')}
+                      <button
+                        onclick="openCustomEntryModal(${idx}, ${day}, 'wage')"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 active:scale-95"
+                      >
+                        Custom RM
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Daily Loan / Advance Section -->
+                  <div class="bg-amber-50/60 dark:bg-amber-950/20 rounded-2xl p-3 border border-amber-200/50 dark:border-amber-900/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-amber-900 dark:text-amber-300">
+                        Loan / Advance (${state.selectedMonth} ${day})
+                      </span>
+                      <div class="flex items-center gap-1.5">
+                        ${
+                          Number(currentLoan) > 0
+                            ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300">
+                                -${formatRM(currentLoan)}
+                              </span>
+                              <button onclick="clearDayLoan(${idx}, ${day})" class="text-[11px] text-slate-400 hover:text-rose-500 px-1.5 py-0.5 rounded font-semibold" title="Clear loan">✕</button>`
+                            : `<span class="text-[11px] text-slate-400 italic">RM 0</span>`
+                        }
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                      ${loanChips
+                        .map((chip) => `
+                          <button
+                            onclick="addDayLoan(${idx}, ${day}, ${chip.val})"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95 transition"
+                          >
+                            ${chip.label}
+                          </button>
+                        `)
+                        .join('')}
+                      <button
+                        onclick="openCustomEntryModal(${idx}, ${day}, 'loan')"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white active:scale-95 transition"
+                      >
+                        Set / Custom
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+      return `
+        <!-- Date Picker Strip Card -->
+        <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Select Attendance Date</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+                ${monthMeta.name} ${day}, 2026
+                ${state.selectedMonth === 'Dec' && day === 13 ? '<span class="ml-1.5 text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full align-middle">TODAY</span>' : ''}
+              </h2>
+            </div>
+            ${
+              state.selectedMonth !== 'Dec' || day !== 13
+                ? `<button onclick="jumpToToday()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-3 py-1.5 rounded-xl active:scale-95">
+                    Today (Dec 13)
+                  </button>`
+                : ''
+            }
+          </div>
+          <div id="day-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${dayPillsHtml}
+          </div>
+        </div>
+
+        <!-- Worker Quick-Log List -->
+        <div class="space-y-3">
+          ${workerCardsHtml}
+        </div>
+      `;
+    }
+
+    function setSelectedDay(d) {
+      state.selectedDay = d;
+      renderApp();
+      setTimeout(() => {
+        const pill = document.getElementById(`day-pill-${d}`);
+        if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }, 40);
+    }
+
+    function jumpToToday() {
+      state.selectedMonth = 'Dec';
+      state.selectedDay = 13;
+      renderApp();
+    }
+
+    function setDayWage(workerIdx, day, val) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      if (!worker.wages) worker.wages = {};
+      worker.wages[day] = val;
+      saveState();
+      renderApp();
+      showToast(`${worker.name}: ${val === 'C' ? 'Marked C (Off)' : formatRM(val)} on ${state.selectedMonth} ${day}`);
+    }
+
+    function clearDayWage(workerIdx, day) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      if (worker.wages) delete worker.wages[day];
+      saveState();
+      renderApp();
+      showToast(`Cleared wage for ${worker.name} (${state.selectedMonth} ${day})`);
+    }
+
+    function addDayLoan(workerIdx, day, amount) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      if (!worker.loans) worker.loans = {};
+      const existing = Number(worker.loans[day]) || 0;
+      worker.loans[day] = existing + amount;
+      saveState();
+      renderApp();
+      showToast(`Added +RM ${amount} loan to ${worker.name}`);
+    }
+
+    function clearDayLoan(workerIdx, day) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      if (worker.loans) delete worker.loans[day];
+      saveState();
+      renderApp();
+      showToast(`Cleared loan for ${worker.name} (${state.selectedMonth} ${day})`);
+    }
+
+    /**
+     * ============================================================================
+     * TAB 2: MONTHLY SHEET (PAYROLL OVERVIEW & EXCEL 2-ROW CALENDAR GRID)
+     * ============================================================================
+     */
+    function renderMonthlySheetView() {
+      const monthMeta = MONTHS_META.find((m) => m.key === state.selectedMonth);
+      const workers = state.data[state.selectedMonth] || [];
+      const summary = calcMonthSummary(state.selectedMonth);
+
+      const workerCards = workers
+        .map((w, idx) => {
+          const stats = calcWorkerStats(w);
+          const uid = `${state.selectedMonth}-${idx}`;
+          // Expand by default in Dec or if explicitly toggled
+          const isExpanded =
+            state.expandedWorkers[uid] !== undefined
+              ? state.expandedWorkers[uid]
+              : state.selectedMonth === 'Dec';
+          const displayId = w.displayId || w.id;
+          const isNegative = stats.netPayout < 0;
+
+          // Build two-row Excel grid cells (Day 1 to maxDays)
+          let dayHeaders = '';
+          let wageRowCells = '';
+          let loanRowCells = '';
+
+          for (let d = 1; d <= monthMeta.days; d++) {
+            const wageVal = w.wages && w.wages[d] !== undefined ? w.wages[d] : '';
+            const loanVal = w.loans && Number(w.loans[d]) > 0 ? Number(w.loans[d]) : '';
+
+            dayHeaders += `<th class="px-1.5 py-1 text-[10px] font-bold text-slate-400 border-b border-r border-slate-200 dark:border-slate-700 min-w-[36px] text-center">${d}</th>`;
+
+            const wageBg =
+              wageVal === 'C'
+                ? 'bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold'
+                : wageVal !== ''
+                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-900 dark:text-slate-100 font-semibold'
+                : 'text-slate-300 dark:text-slate-600';
+
+            wageRowCells += `
+              <td onclick="openCellEditor(${idx}, ${d})" class="px-1 py-1.5 text-[11px] text-center border-b border-r border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-950/60 ${wageBg}">
+                ${wageVal !== '' ? wageVal : '-'}
+              </td>
+            `;
+
+            const loanBg = loanVal !== '' ? 'bg-rose-100/80 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold' : 'text-slate-300 dark:text-slate-700';
+
+            loanRowCells += `
+              <td onclick="openCellEditor(${idx}, ${d})" class="px-1 py-1.5 text-[11px] text-center border-r border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-950/60 ${loanBg}">
+                ${loanVal !== '' ? loanVal : '-'}
+              </td>
+            `;
+          }
+
+          return `
+            <div class="bg-white dark:bg-slate-800/90 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+              <!-- Card Header -->
+              <div onclick="toggleWorkerExpand('${uid}')" class="p-4 cursor-pointer active:bg-slate-50 dark:active:bg-slate-800 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white flex items-center justify-center font-extrabold text-xs">
+                      ${displayId}
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(w.name)}</h3>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                          ${escapeHtml(w.designation)}
+                        </span>
+                      </div>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        ${stats.daysWorked} work days · ${stats.offDays} off ('C')
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <div class="text-right">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 block">Payout</span>
+                      <span class="text-base font-extrabold ${isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                        ${formatRM(stats.netPayout)}
+                      </span>
+                    </div>
+                    <svg class="w-5 h-5 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- 3-Column Mini Summary Strip -->
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/70 text-center">
+                  <div class="bg-slate-50 dark:bg-slate-900/60 rounded-xl py-1.5 px-2">
+                    <span class="text-[10px] text-slate-400 font-semibold block">Total Salary</span>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${formatRM(stats.totalSalary)}</span>
+                  </div>
+                  <div class="bg-amber-50/70 dark:bg-amber-950/30 rounded-xl py-1.5 px-2">
+                    <span class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold block">Total Loan</span>
+                    <span class="text-xs font-extrabold text-amber-700 dark:text-amber-300">${formatRM(stats.totalLoan)}</span>
+                  </div>
+                  <div class="${isNegative ? 'bg-rose-50 dark:bg-rose-950/40' : 'bg-emerald-50 dark:bg-emerald-950/40'} rounded-xl py-1.5 px-2">
+                    <span class="text-[10px] ${isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} font-semibold block">Net Balance</span>
+                    <span class="text-xs font-extrabold ${isNegative ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">${formatRM(stats.netPayout)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Expandable 2-Row Excel Calendar Grid & Actions -->
+              ${
+                isExpanded
+                  ? `
+                  <div class="border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-3 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        Tap any day cell to edit Wage / Loan
+                      </span>
+                      <button onclick="openPayslipModal(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        Generate Payslip
+                      </button>
+                    </div>
+
+                    <!-- Scrollable Two-Row Excel Sheet Table -->
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-inner">
+                      <table class="w-full border-collapse text-left">
+                        <thead>
+                          <tr class="bg-slate-100 dark:bg-slate-800">
+                            <th class="sticky left-0 z-10 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-[10px] font-extrabold uppercase text-slate-600 dark:text-slate-300 border-b border-r border-slate-200 dark:border-slate-700 min-w-[68px]">
+                              ${state.selectedMonth}
+                            </th>
+                            ${dayHeaders}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td class="sticky left-0 z-10 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 border-b border-r border-slate-200 dark:border-slate-700">
+                              WAGE
+                            </td>
+                            ${wageRowCells}
+                          </tr>
+                          <tr>
+                            <td class="sticky left-0 z-10 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-slate-700">
+                              LOAN
+                            </td>
+                            ${loanRowCells}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <!-- Monthly KPI Summary Cards -->
+        <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-4 shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider font-bold text-indigo-300">Monthly Payroll Summary</span>
+              <h2 class="text-lg font-extrabold">${monthMeta.name} 2026</h2>
+            </div>
+            <span class="text-xs font-bold bg-white/10 px-3 py-1 rounded-full">
+              ${summary.workerCount} Staff
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-300 font-semibold block">Total Wages</span>
+              <span class="text-sm sm:text-base font-extrabold text-white mt-0.5 block">${formatRM(summary.grandSalary)}</span>
+            </div>
+            <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5">
+              <span class="text-[10px] text-amber-300 font-semibold block">Total Loans</span>
+              <span class="text-sm sm:text-base font-extrabold text-amber-300 mt-0.5 block">${formatRM(summary.grandLoan)}</span>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-2xl p-2.5 border border-white/10">
+              <span class="text-[10px] text-emerald-300 font-semibold block">Net Payout</span>
+              <span class="text-sm sm:text-base font-extrabold ${summary.grandPayout < 0 ? 'text-rose-300' : 'text-emerald-300'} mt-0.5 block">
+                ${formatRM(summary.grandPayout)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Worker Payroll Cards -->
+        <div class="space-y-3">
+          ${workerCards}
+        </div>
+      `;
+    }
+
+    function toggleWorkerExpand(uid) {
+      const current =
+        state.expandedWorkers[uid] !== undefined
+          ? state.expandedWorkers[uid]
+          : state.selectedMonth === 'Dec';
+      state.expandedWorkers[uid] = !current;
+      renderApp();
+    }
+
+    /**
+     * ============================================================================
+     * TAB 3: STAFF MANAGEMENT & 2026 ANNUAL REPORT / EXPORT
+     * ============================================================================
+     */
+    function renderStaffAndReportView() {
+      const monthMeta = MONTHS_META.find((m) => m.key === state.selectedMonth);
+      const workers = state.data[state.selectedMonth] || [];
+
+      // Calculate 2026 Full Year Totals across Jan-Dec
+      let annualWages = 0;
+      let annualLoans = 0;
+      let annualPayout = 0;
+
+      const monthlyRowsHtml = MONTHS_META.map((m) => {
+        const s = calcMonthSummary(m.key);
+        annualWages += s.grandSalary;
+        annualLoans += s.grandLoan;
+        annualPayout += s.grandPayout;
+        const isCurrent = m.key === state.selectedMonth;
+
+        return `
+          <tr onclick="selectMonth('${m.key}'); switchTab('sheet');" class="cursor-pointer border-b border-slate-100 dark:border-slate-800 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40 transition ${
+            isCurrent ? 'bg-indigo-50/80 dark:bg-indigo-950/50 font-bold' : ''
+          }">
+            <td class="py-2.5 px-3 text-xs font-bold text-slate-800 dark:text-slate-200">${m.key} 26</td>
+            <td class="py-2.5 px-2 text-xs text-right text-slate-700 dark:text-slate-300">${formatRM(s.grandSalary)}</td>
+            <td class="py-2.5 px-2 text-xs text-right text-amber-600 dark:text-amber-400">${formatRM(s.grandLoan)}</td>
+            <td class="py-2.5 px-3 text-xs text-right font-extrabold ${
+              s.grandPayout < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+            }">${formatRM(s.grandPayout)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const staffListHtml = workers
+        .map((w, idx) => {
+          const displayId = w.displayId || w.id;
+          return `
+            <div class="flex items-center justify-between py-2.5 px-3 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-2.5 py-1 rounded-xl">
+                  #${displayId}
+                </span>
+                <div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-white leading-tight">${escapeHtml(w.name)}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(w.designation)} · Default: RM ${w.defaultRate || 75}/day</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openEditWorkerModal(${idx})" class="p-2 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl" title="Edit Staff">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button onclick="confirmDeleteWorker(${idx})" class="p-2 text-slate-500 hover:text-rose-600 rounded-xl" title="Remove Staff">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <!-- Manage Staff in Selected Month -->
+        <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">${monthMeta.name} 2026 Staff</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Add, edit, or remove workers for ${state.selectedMonth}</p>
+            </div>
+            <button onclick="openAddWorkerModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+              + Add Worker
+            </button>
+          </div>
+          <div class="space-y-2">
+            ${staffListHtml}
+          </div>
+        </div>
+
+        <!-- Export & Data Backup Controls -->
+        <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Excel Export &amp; Data Tools</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportMonthCSV()" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export ${state.selectedMonth} CSV
+            </button>
+            <button onclick="exportFullYearCSV()" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              Export All 2026 CSV
+            </button>
+            <button onclick="exportJSONBackup()" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold active:scale-95 transition">
+              Backup JSON
+            </button>
+            <button onclick="confirmResetExcelData()" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 text-xs font-bold active:scale-95 transition">
+              Reset to Excel Data
+            </button>
+          </div>
+        </div>
+
+        <!-- 2026 Annual Report Table (Jan - Dec) -->
+        <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">2026 Annual Payroll Report</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Tap any month row to inspect sheet</p>
+            </div>
+          </div>
+
+          <!-- Annual KPI Banner -->
+          <div class="grid grid-cols-3 gap-2 bg-slate-900 dark:bg-slate-950 text-white p-3 rounded-2xl text-center">
+            <div>
+              <span class="text-[10px] text-slate-400 block">2026 Wages</span>
+              <span class="text-xs font-extrabold">${formatRM(annualWages)}</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-amber-400 block">2026 Loans</span>
+              <span class="text-xs font-extrabold text-amber-300">${formatRM(annualLoans)}</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-emerald-400 block">2026 Payout</span>
+              <span class="text-xs font-extrabold text-emerald-300">${formatRM(annualPayout)}</span>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400">
+                  <th class="py-2 px-3 text-left">Month</th>
+                  <th class="py-2 px-2 text-right">Wages</th>
+                  <th class="py-2 px-2 text-right">Loans</th>
+                  <th class="py-2 px-3 text-right">Payout</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${monthlyRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * MODALS: PAYSLIP GENERATOR, CUSTOM ENTRY, CELL EDITOR, ADD/EDIT WORKER
+     * ============================================================================
+     */
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    // Close modal when clicking backdrop
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    // 1. Custom Entry Modal (from Daily Entry tab)
+    function openCustomEntryModal(workerIdx, day, type) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      const currentVal =
+        type === 'wage'
+          ? (worker.wages && worker.wages[day] !== undefined ? worker.wages[day] : '')
+          : (worker.loans && worker.loans[day] !== undefined ? worker.loans[day] : '');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+              ${type === 'wage' ? 'Custom Daily Wage' : 'Set Daily Loan / Advance'}
+            </h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Worker: <strong>${escapeHtml(worker.name)}</strong> · Date: <strong>${state.selectedMonth} ${day}, 2026</strong>
+          </p>
+          <div>
+            <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">
+              ${type === 'wage' ? 'Amount in RM (or type C for Off/Cuti)' : 'Loan Amount in RM (0 to clear)'}
+            </label>
+            <input
+              id="custom-entry-input"
+              type="${type === 'wage' ? 'text' : 'number'}"
+              inputmode="${type === 'wage' ? 'text' : 'decimal'}"
+              value="${currentVal}"
+              placeholder="${type === 'wage' ? 'e.g. 85 or C' : 'e.g. 150'}"
+              class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="saveCustomEntry(${workerIdx}, ${day}, '${type}')" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-md">Save Entry</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('custom-entry-input')?.focus(), 50);
+    }
+
+    function saveCustomEntry(workerIdx, day, type) {
+      const raw = document.getElementById('custom-entry-input').value.trim();
+      const worker = state.data[state.selectedMonth][workerIdx];
+
+      if (type === 'wage') {
+        if (!worker.wages) worker.wages = {};
+        if (raw === '') {
+          delete worker.wages[day];
+        } else if (raw.toUpperCase() === 'C') {
+          worker.wages[day] = 'C';
+        } else if (!isNaN(Number(raw)) && Number(raw) >= 0) {
+          worker.wages[day] = Number(raw);
+        } else {
+          showToast('Enter a valid RM amount or C');
+          return;
+        }
+      } else {
+        if (!worker.loans) worker.loans = {};
+        const num = Number(raw);
+        if (raw === '' || num <= 0) {
+          delete worker.loans[day];
+        } else if (!isNaN(num)) {
+          worker.loans[day] = num;
+        } else {
+          showToast('Enter a valid loan amount');
+          return;
+        }
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Updated successfully');
+    }
+
+    // 2. Combined Day Cell Editor (from Monthly Sheet Grid)
+    function openCellEditor(workerIdx, day) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      const wageVal = worker.wages && worker.wages[day] !== undefined ? worker.wages[day] : '';
+      const loanVal = worker.loans && worker.loans[day] !== undefined ? worker.loans[day] : '';
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Edit ${state.selectedMonth} ${day}, 2026</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(worker.name)} (#${worker.displayId || worker.id})</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1 text-slate-700 dark:text-slate-300">Daily Wage (RM or 'C' for Off)</label>
+              <input id="cell-wage-input" type="text" value="${wageVal}" placeholder="e.g. 75, 60, C" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+              <div class="flex gap-1.5 mt-1.5">
+                <button type="button" onclick="document.getElementById('cell-wage-input').value='75'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">75</button>
+                <button type="button" onclick="document.getElementById('cell-wage-input').value='60'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">60</button>
+                <button type="button" onclick="document.getElementById('cell-wage-input').value='85'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">85</button>
+                <button type="button" onclick="document.getElementById('cell-wage-input').value='C'" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold">C (Off)</button>
+                <button type="button" onclick="document.getElementById('cell-wage-input').value=''" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs font-bold">Clear</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold mb-1 text-slate-700 dark:text-slate-300">Daily Loan / Advance (RM)</label>
+              <input id="cell-loan-input" type="number" inputmode="decimal" value="${loanVal}" placeholder="0" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="saveCellEditor(${workerIdx}, ${day})" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-md">Update Cell</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveCellEditor(workerIdx, day) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      const wRaw = document.getElementById('cell-wage-input').value.trim();
+      const lRaw = document.getElementById('cell-loan-input').value.trim();
+
+      if (!worker.wages) worker.wages = {};
+      if (!worker.loans) worker.loans = {};
+
+      if (wRaw === '') {
+        delete worker.wages[day];
+      } else if (wRaw.toUpperCase() === 'C') {
+        worker.wages[day] = 'C';
+      } else if (!isNaN(Number(wRaw)) && Number(wRaw) >= 0) {
+        worker.wages[day] = Number(wRaw);
+      } else {
+        showToast('Invalid wage value');
+        return;
+      }
+
+      const lNum = Number(lRaw);
+      if (lRaw === '' || lNum <= 0) {
+        delete worker.loans[day];
+      } else if (!isNaN(lNum)) {
+        worker.loans[day] = lNum;
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`Saved ${state.selectedMonth} ${day} entry`);
+    }
+
+    // 3. Shareable / Printable Payslip Modal
+    function openPayslipModal(workerIdx) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      const monthMeta = MONTHS_META.find((m) => m.key === state.selectedMonth);
+      const stats = calcWorkerStats(worker);
+      const displayId = worker.displayId || worker.id;
+
+      // Build itemized daily log lines
+      let dailyLinesHtml = '';
+      for (let d = 1; d <= monthMeta.days; d++) {
+        const wVal = worker.wages && worker.wages[d] !== undefined ? worker.wages[d] : null;
+        const lVal = worker.loans && Number(worker.loans[d]) > 0 ? Number(worker.loans[d]) : null;
+        if (wVal !== null || lVal !== null) {
+          dailyLinesHtml += `
+            <div class="flex items-center justify-between py-1 border-b border-dashed border-slate-200 dark:border-slate-700 text-xs">
+              <span class="font-semibold text-slate-600 dark:text-slate-300">${state.selectedMonth} ${d}</span>
+              <div class="flex items-center gap-3">
+                <span class="${wVal === 'C' ? 'text-amber-600 font-bold' : 'text-slate-800 dark:text-slate-200 font-semibold'}">
+                  ${wVal !== null ? (wVal === 'C' ? 'Off (C)' : formatRM(wVal)) : '-'}
+                </span>
+                ${lVal !== null ? `<span class="text-rose-600 font-bold">Loan: -${formatRM(lVal)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Official Salary Slip</span>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+          </div>
+
+          <div id="payslip-printable" class="bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">R&amp;M PAYROLL 2026</h3>
+                <p class="text-xs text-slate-500">${monthMeta.name} 2026 Statement</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-extrabold bg-slate-900 dark:bg-indigo-600 text-white px-2.5 py-1 rounded-lg">ID: ${displayId}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-slate-400 block">Employee Name</span>
+                <strong class="text-sm text-slate-900 dark:text-white">${escapeHtml(worker.name)}</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-400 block">Designation</span>
+                <strong class="text-sm text-slate-900 dark:text-white">${escapeHtml(worker.designation)}</strong>
+              </div>
+            </div>
+
+            <div class="max-h-44 overflow-y-auto pr-1 space-y-0.5">
+              ${dailyLinesHtml || '<p class="text-xs text-slate-400 italic">No daily records logged.</p>'}
+            </div>
+
+            <div class="pt-2 border-t-2 border-slate-300 dark:border-slate-700 space-y-1.5 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Days Worked / Off ('C'):</span>
+                <strong>${stats.daysWorked} days / ${stats.offDays} off</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Gross Salary:</span>
+                <strong class="text-slate-900 dark:text-white">${formatRM(stats.totalSalary)}</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Total Loan / Advance:</span>
+                <strong class="text-rose-600">-${formatRM(stats.totalLoan)}</strong>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800 text-sm">
+                <span class="font-extrabold">NET PAYOUT:</span>
+                <span class="text-base font-extrabold ${stats.netPayout < 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                  ${formatRM(stats.netPayout)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyPayslipText(${workerIdx})" class="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              Copy WhatsApp Slip
+            </button>
+            <button onclick="window.print()" class="py-3 px-3 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              Print / Save PDF
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function copyPayslipText(workerIdx) {
+      const worker = state.data[state.selectedMonth][workerIdx];
+      const monthMeta = MONTHS_META.find((m) => m.key === state.selectedMonth);
+      const stats = calcWorkerStats(worker);
+      const displayId = worker.displayId || worker.id;
+
+      const text = [
+        `*R&M PAYROLL - ${monthMeta.name.toUpperCase()} 2026*`,
+        `ID: #${displayId} | ${worker.name} (${worker.designation})`,
+        `Days Worked: ${stats.daysWorked} | Off ('C'): ${stats.offDays}`,
+        `Total Salary: ${formatRM(stats.totalSalary)}`,
+        `Total Loan: -${formatRM(stats.totalLoan)}`,
+        `*NET PAYOUT: ${formatRM(stats.netPayout)}*`,
+      ].join('\n');
+
+      // Use textarea + execCommand('copy') for reliable iFrame clipboard copy
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Payslip copied! Ready to paste in WhatsApp');
+      } catch (e) {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 4. Add / Edit / Delete Worker Modals
+    function openAddWorkerModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Add Staff to ${state.selectedMonth} 2026</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Employee ID</label>
+              <input id="new-worker-id" type="text" placeholder="e.g. 5009" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Employee Name</label>
+              <input id="new-worker-name" type="text" placeholder="e.g. Ahmad" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold mb-1">Designation</label>
+                <input id="new-worker-role" type="text" placeholder="e.g. Worker" value="Worker" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Daily Rate (RM)</label>
+                <input id="new-worker-rate" type="number" value="75" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="saveNewWorker()" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold">Add Staff</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveNewWorker() {
+      const id = document.getElementById('new-worker-id').value.trim() || '5010';
+      const name = document.getElementById('new-worker-name').value.trim();
+      const role = document.getElementById('new-worker-role').value.trim() || 'Worker';
+      const rate = Number(document.getElementById('new-worker-rate').value) || 75;
+
+      if (!name) {
+        showToast('Please enter worker name');
+        return;
+      }
+
+      if (!state.data[state.selectedMonth]) state.data[state.selectedMonth] = [];
+      state.data[state.selectedMonth].push({
+        id: `${id}-${Date.now()}`,
+        displayId: id,
+        name,
+        designation: role,
+        defaultRate: rate,
+        wages: {},
+        loans: {},
+      });
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`Added ${name} to ${state.selectedMonth} 2026`);
+    }
+
+    function openEditWorkerModal(workerIdx) {
+      const w = state.data[state.selectedMonth][workerIdx];
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Edit Staff Details</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Employee ID</label>
+              <input id="edit-worker-id" type="text" value="${escapeHtml(w.displayId || w.id)}" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Employee Name</label>
+              <input id="edit-worker-name" type="text" value="${escapeHtml(w.name)}" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold mb-1">Designation</label>
+                <input id="edit-worker-role" type="text" value="${escapeHtml(w.designation)}" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Daily Rate (RM)</label>
+                <input id="edit-worker-rate" type="number" value="${w.defaultRate || 75}" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="saveEditedWorker(${workerIdx})" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold">Save Changes</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveEditedWorker(workerIdx) {
+      const w = state.data[state.selectedMonth][workerIdx];
+      const id = document.getElementById('edit-worker-id').value.trim();
+      const name = document.getElementById('edit-worker-name').value.trim();
+      const role = document.getElementById('edit-worker-role').value.trim();
+      const rate = Number(document.getElementById('edit-worker-rate').value) || 75;
+
+      if (!name) return;
+      w.displayId = id || w.id;
+      w.name = name;
+      w.designation = role || 'Worker';
+      w.defaultRate = rate;
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Staff updated');
+    }
+
+    function confirmDeleteWorker(workerIdx) {
+      const w = state.data[state.selectedMonth][workerIdx];
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-base font-extrabold text-rose-600">Remove ${escapeHtml(w.name)}?</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300">
+            This will remove <strong>${escapeHtml(w.name)}</strong> and their entries from <strong>${state.selectedMonth} 2026</strong>.
+          </p>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="deleteWorker(${workerIdx})" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold">Yes, Remove</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function deleteWorker(workerIdx) {
+      state.data[state.selectedMonth].splice(workerIdx, 1);
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Staff removed');
+    }
+
+    function confirmResetExcelData() {
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Reset to Original R&amp;M2026.xlsx Data?</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300">
+            This will restore all 12 months (Jan–Dec 2026) back to the original Excel spreadsheet records. Any custom edits will be overwritten.
+          </p>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+            <button onclick="resetToExcelData()" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold">Reset All Data</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function resetToExcelData() {
+      state.data = getInitialExcelData();
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Restored R&M2026.xlsx data');
+    }
+
+    /**
+     * ============================================================================
+     * CSV / EXCEL & JSON EXPORT FUNCTIONS
+     * ============================================================================
+     */
+    function buildMonthCSVRows(monthKey) {
+      const meta = MONTHS_META.find((m) => m.key === monthKey);
+      const workers = state.data[monthKey] || [];
+      const rows = [];
+
+      const header = ['Month', 'ID', 'Name', 'Designation', 'RowType'];
+      for (let d = 1; d <= 31; d++) header.push(`Day ${d}`);
+      header.push('Total Salary', 'Total Loan', 'Net Payout');
+      rows.push(header);
+
+      workers.forEach((w) => {
+        const stats = calcWorkerStats(w);
+        const displayId = w.displayId || w.id;
+
+        const wageRow = [monthKey, displayId, w.name, w.designation, 'Wage'];
+        const loanRow = [monthKey, displayId, w.name, w.designation, 'Loan'];
+
+        for (let d = 1; d <= 31; d++) {
+          if (d <= meta.days) {
+            wageRow.push(w.wages && w.wages[d] !== undefined ? w.wages[d] : '');
+            loanRow.push(w.loans && Number(w.loans[d]) > 0 ? w.loans[d] : '');
+          } else {
+            wageRow.push('');
+            loanRow.push('');
+          }
+        }
+
+        wageRow.push(stats.totalSalary, stats.totalLoan, stats.netPayout);
+        loanRow.push('', '', '');
+
+        rows.push(wageRow);
+        rows.push(loanRow);
+      });
+
+      return rows;
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function rowsToCSV(rows) {
+      return rows
+        .map((r) =>
+          r
+            .map((cell) => {
+              const str = String(cell ?? '');
+              return str.includes(',') || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+            })
+            .join(',')
+        )
+        .join('\n');
+    }
+
+    function exportMonthCSV() {
+      const rows = buildMonthCSVRows(state.selectedMonth);
+      downloadFile(rowsToCSV(rows), `RM_2026_${state.selectedMonth}_Payroll.csv`, 'text/csv;charset=utf-8;');
+      showToast(`Exported ${state.selectedMonth} 2026 CSV`);
+    }
+
+    function exportFullYearCSV() {
+      let allRows = [];
+      MONTHS_META.forEach((m, idx) => {
+        const mRows = buildMonthCSVRows(m.key);
+        if (idx > 0) mRows.shift(); // keep header only on first month
+        allRows = allRows.concat(mRows);
+      });
+      downloadFile(rowsToCSV(allRows), `RM_2026_Full_Year_Payroll.csv`, 'text/csv;charset=utf-8;');
+      showToast('Exported Full 2026 Excel/CSV Report');
+    }
+
+    function exportJSONBackup() {
+      downloadFile(JSON.stringify(state.data, null, 2), 'RM_2026_Backup.json', 'application/json');
+      showToast('Downloaded JSON Backup');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * ============================================================================
+     * PWA SERVICE WORKER & MANIFEST REGISTRATION (SINGLE-FILE INLINE)
+     * ============================================================================
+     */
+    function registerInlinePWA() {
+      try {
+        const manifest = {
+          name: 'R&M 2026 Payroll & Attendance',
+          short_name: 'R&M 2026',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [
+            {
+              src: 'https://placehold.co/192x192/4f46e5/ffffff?text=R%26M',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: 'https://placehold.co/512x512/4f46e5/ffffff?text=R%26M',
+              sizes: '512x512',
+              type: 'image/png',
+            },
+          ],
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+      } catch (e) {
+        // Ignore if sandboxed iframe restricts manifest blob
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MAIN RENDER LOOP
+     * ============================================================================
+     */
+    function renderApp() {
+      renderMonthSelector();
+      updateNavStyles();
+
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'daily') {
+        main.innerHTML = renderDailyEntryView();
+      } else if (state.activeTab === 'sheet') {
+        main.innerHTML = renderMonthlySheetView();
+      } else {
+        main.innerHTML = renderStaffAndReportView();
+      }
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadState();
+      registerInlinePWA();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
