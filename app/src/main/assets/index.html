@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0f172a" />
+<title>WageTrack Pro — Daily Payroll & Advance Ledger</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --primary: #0f172a;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.18);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  header .sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .badge-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .date-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .date-bar button {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .date-bar input[type="date"], select, input[type="text"], input[type="number"] {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .worker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .worker-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .worker-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .pill-green { background: var(--green-soft); color: var(--green); }
+  .pill-red { background: var(--red-soft); color: var(--red); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin: 10px 0 6px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .chip.off.active {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #fff;
+  }
+  .chip.loan-chip:active {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi .val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+  .grid-scroll {
+    overflow-x: auto;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  table.cal-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+    text-align: center;
+  }
+  table.cal-table th, table.cal-table td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    min-width: 44px;
+  }
+  table.cal-table th {
+    background: #f8fafc;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .w-cell { color: var(--green); font-weight: 700; }
+  .l-cell { color: var(--red); font-weight: 700; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-dark { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--red-soft); color: var(--red); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  nav.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: flex;
+    height: 66px;
+    z-index: 30;
+  }
+  nav.bottom-nav button {
+    flex: 1;
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    gap: 3px;
+  }
+  nav.bottom-nav button.active {
+    color: var(--accent);
+  }
+  nav.bottom-nav button span.ico {
+    font-size: 18px;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 18px;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .payslip-box {
+    background: #f8fafc;
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    margin: 10px 0;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+  }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+  .form-group input, .form-group select { width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="hdrCompany">WageTrack Pro</h1>
+    <div class="sub" id="hdrSub">Daily Attendance, Wages & Loan Ledger</div>
+  </div>
+  <button class="badge-btn" onclick="openSetupModal()">⚙ Setup</button>
+</header>
+
+<div class="container" id="appView"></div>
+
+<nav class="bottom-nav">
+  <button id="tab-daily" class="active" onclick="switchTab('daily')">
+    <span class="ico">📝</span>
+    <span>Daily Entry</span>
+  </button>
+  <button id="tab-monthly" onclick="switchTab('monthly')">
+    <span class="ico">📊</span>
+    <span>Monthly Sheet</span>
+  </button>
+  <button id="tab-staff" onclick="switchTab('staff')">
+    <span class="ico">👥</span>
+    <span>Staff & Export</span>
+  </button>
+</nav>
+
+<!-- First-Run / Company Setup Modal -->
+<div class="modal-backdrop" id="setupModal">
+  <div class="modal">
+    <h3 style="margin:0 0 6px;">Business & Payroll Setup</h3>
+    <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">Customize your company details, currency symbol, and default daily wage presets.</p>
+    <div class="form-group">
+      <label>Company / Project Name</label>
+      <input type="text" id="cfgCompany" placeholder="e.g., Apex Construction Sdn Bhd" />
+    </div>
+    <div class="form-group">
+      <label>Currency Symbol</label>
+      <input type="text" id="cfgCurrency" placeholder="e.g., RM, $, SGD, IDR" />
+    </div>
+    <div class="form-group">
+      <label>Quick Wage Presets (comma-separated)</label>
+      <input type="text" id="cfgPresets" placeholder="e.g., 50, 60, 75, 85, 100" />
+    </div>
+    <div class="row-between" style="margin-top:14px;">
+      <button class="btn btn-outline" onclick="loadDemoData()">Load Sample Workers</button>
+      <button class="btn btn-primary" onclick="saveSetup()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payslip Modal -->
+<div class="modal-backdrop" id="payslipModal">
+  <div class="modal">
+    <div class="row-between">
+      <h3 style="margin:0;">Worker Payslip</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('payslipModal')">✕</button>
+    </div>
+    <div class="payslip-box" id="payslipText"></div>
+    <div class="row-between">
+      <button class="btn btn-primary" style="flex:1;" onclick="copyPayslip()">📋 Copy for WhatsApp</button>
+      <button class="btn btn-dark" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Worker Modal -->
+<div class="modal-backdrop" id="workerModal">
+  <div class="modal">
+    <div class="row-between" style="margin-bottom:10px;">
+      <h3 style="margin:0;" id="workerModalTitle">Add Worker</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('workerModal')">✕</button>
+    </div>
+    <input type="hidden" id="editWorkerId" />
+    <div class="form-group">
+      <label>Worker ID / Code</label>
+      <input type="text" id="wCode" placeholder="e.g., 1001" />
+    </div>
+    <div class="form-group">
+      <label>Worker Name</label>
+      <input type="text" id="wName" placeholder="Full Name" />
+    </div>
+    <div class="form-group">
+      <label>Role / Designation</label>
+      <input type="text" id="wRole" placeholder="e.g., Supervisor, Technician, Helper" />
+    </div>
+    <div class="form-group">
+      <label>Default Daily Rate</label>
+      <input type="number" id="wRate" placeholder="75" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="saveWorker()">Save Worker</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'wagetrack_commercial_v1';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let state = loadState();
+let currentTab = 'daily';
+let selectedDate = new Date().toISOString().slice(0, 10);
+let selectedMonth = new Date().getMonth();
+let selectedYear = new Date().getFullYear();
+let expandedWorkers = {};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    configured: false,
+    company: 'WageTrack Pro',
+    currency: 'RM',
+    presets: [40, 60, 75, 85, 100],
+    workers: [],
+    records: {} // key: "YYYY-MM-DD" -> { [workerId]: { wage: number|'C'|null, loan: number } }
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  document.getElementById('hdrCompany').textContent = state.company || 'WageTrack Pro';
+}
+
+function init() {
+  saveState();
+  if (!state.configured && state.workers.length === 0) {
+    openSetupModal();
+  }
+  render();
+}
+
+function openSetupModal() {
+  document.getElementById('cfgCompany').value = state.company || '';
+  document.getElementById('cfgCurrency').value = state.currency || 'RM';
+  document.getElementById('cfgPresets').value = (state.presets || [40,60,75,85,100]).join(', ');
+  document.getElementById('setupModal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function saveSetup() {
+  const comp = document.getElementById('cfgCompany').value.trim();
+  const curr = document.getElementById('cfgCurrency').value.trim();
+  const presetsRaw = document.getElementById('cfgPresets').value.split(',')
+    .map(x => parseFloat(x.trim())).filter(n => !isNaN(n) && n > 0);
+  if (comp) state.company = comp;
+  if (curr) state.currency = curr;
+  if (presetsRaw.length) state.presets = presetsRaw;
+  state.configured = true;
+  saveState();
+  closeModal('setupModal');
+  render();
+}
+
+function loadDemoData() {
+  state.company = document.getElementById('cfgCompany').value.trim() || 'Sample Construction Co.';
+  state.currency = document.getElementById('cfgCurrency').value.trim() || 'RM';
+  state.configured = true;
+  state.workers = [
+    { id: 'w1', code: '1001', name: 'Alex Tan', role: 'Site Lead', defaultRate: 100 },
+    { id: 'w2', code: '1002', name: 'Daniel Lim', role: 'Technician', defaultRate: 75 },
+    { id: 'w3', code: '1003', name: 'Farid Yusof', role: 'Assistant', defaultRate: 60 }
+  ];
+  const today = new Date().toISOString().slice(0, 10);
+  state.records[today] = {
+    w1: { wage: 100, loan: 0 },
+    w2: { wage: 75, loan: 50 },
+    w3: { wage: 60, loan: 0 }
+  };
+  saveState();
+  closeModal('setupModal');
+  render();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['daily','monthly','staff'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  render();
+}
+
+function shiftDate(days) {
+  const d = new Date(selectedDate + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  selectedDate = d.toISOString().slice(0, 10);
+  render();
+}
+
+function setWage(workerId, val) {
+  if (!state.records[selectedDate]) state.records[selectedDate] = {};
+  const cur = state.records[selectedDate][workerId] || { wage: null, loan: 0 };
+  cur.wage = (cur.wage === val) ? null : val;
+  state.records[selectedDate][workerId] = cur;
+  saveState();
+  render();
+}
+
+function setCustomWage(workerId) {
+  const input = prompt(`Enter custom wage amount (${state.currency}):`);
+  if (input === null) return;
+  const num = parseFloat(input);
+  if (!isNaN(num) && num >= 0) {
+    if (!state.records[selectedDate]) state.records[selectedDate] = {};
+    const cur = state.records[selectedDate][workerId] || { wage: null, loan: 0 };
+    cur.wage = num;
+    state.records[selectedDate][workerId] = cur;
+    saveState();
+    render();
+  }
+}
+
+function addLoan(workerId, delta) {
+  if (!state.records[selectedDate]) state.records[selectedDate] = {};
+  const cur = state.records[selectedDate][workerId] || { wage: null, loan: 0 };
+  cur.loan = Math.max(0, (Number(cur.loan) || 0) + delta);
+  state.records[selectedDate][workerId] = cur;
+  saveState();
+  render();
+}
+
+function setCustomLoan(workerId) {
+  const curVal = state.records[selectedDate]?.[workerId]?.loan || 0;
+  const input = prompt(`Set cash advance / loan for this date (${state.currency}):`, curVal);
+  if (input === null) return;
+  const num = parseFloat(input);
+  if (!isNaN(num) && num >= 0) {
+    if (!state.records[selectedDate]) state.records[selectedDate] = {};
+    const cur = state.records[selectedDate][workerId] || { wage: null, loan: 0 };
+    cur.loan = num;
+    state.records[selectedDate][workerId] = cur;
+    saveState();
+    render();
+  }
+}
+
+function getMonthStats(year, monthIdx) {
+  const prefix = `${year}-${String(monthIdx + 1).padStart(2, '0')}-`;
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  const perWorker = {};
+  state.workers.forEach(w => {
+    perWorker[w.id] = { wageTotal: 0, loanTotal: 0, daysWorked: 0, offDays: 0, daily: {} };
+  });
+
+  Object.keys(state.records).forEach(dateStr => {
+    if (!dateStr.startsWith(prefix)) return;
+    const dayNum = parseInt(dateStr.slice(8, 10), 10);
+    const dayObj = state.records[dateStr];
+    Object.keys(dayObj).forEach(wId => {
+      if (!perWorker[wId]) return;
+      const entry = dayObj[wId];
+      perWorker[wId].daily[dayNum] = entry;
+      if (entry.wage === 'C') {
+        perWorker[wId].offDays += 1;
+      } else if (typeof entry.wage === 'number' && entry.wage > 0) {
+        perWorker[wId].wageTotal += entry.wage;
+        perWorker[wId].daysWorked += 1;
+      }
+      if (typeof entry.loan === 'number' && entry.loan > 0) {
+        perWorker[wId].loanTotal += entry.loan;
+      }
+    });
+  });
+
+  let grandWage = 0, grandLoan = 0;
+  Object.values(perWorker).forEach(s => {
+    grandWage += s.wageTotal;
+    grandLoan += s.loanTotal;
+  });
+
+  return { daysInMonth, perWorker, grandWage, grandLoan, grandNet: grandWage - grandLoan };
+}
+
+function renderDaily() {
+  const c = state.currency;
+  const dayRecs = state.records[selectedDate] || {};
+  let dayWageSum = 0, dayLoanSum = 0;
+  state.workers.forEach(w => {
+    const r = dayRecs[w.id];
+    if (r) {
+      if (typeof r.wage === 'number') dayWageSum += r.wage;
+      if (typeof r.loan === 'number') dayLoanSum += r.loan;
+    }
+  });
+
+  let html = `
+    <div class="card">
+      <div class="row-between">
+        <div class="date-bar">
+          <button onclick="shiftDate(-1)">‹</button>
+          <input type="date" value="${selectedDate}" onchange="selectedDate=this.value;render();" />
+          <button onclick="shiftDate(1)">›</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="selectedDate=new Date().toISOString().slice(0,10);render();">Today</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;">
+        <span>Day Wages: <strong style="color:var(--green)">${c} ${dayWageSum.toFixed(2)}</strong></span>
+        <span>Day Advances: <strong style="color:var(--red)">${c} ${dayLoanSum.toFixed(2)}</strong></span>
+      </div>
+    </div>
+  `;
+
+  if (state.workers.length === 0) {
+    html += `
+      <div class="card empty-state">
+        <div style="font-size:32px;margin-bottom:8px;">👷</div>
+        <div style="font-weight:700;color:var(--text);margin-bottom:4px;">No Workers Added Yet</div>
+        <div style="font-size:13px;margin-bottom:14px;">Add your first employee to start recording daily attendance, wages, and cash advances.</div>
+        <button class="btn btn-primary" onclick="openWorkerModal()">+ Add First Worker</button>
+      </div>
+    `;
+    return html;
+  }
+
+  state.workers.forEach(w => {
+    const rec = dayRecs[w.id] || { wage: null, loan: 0 };
+    const presets = Array.from(new Set([w.defaultRate, ...state.presets].filter(Boolean)));
+    const statusBadge = rec.wage === 'C'
+      ? `<span class="pill pill-amber">OFF (C)</span>`
+      : (typeof rec.wage === 'number' && rec.wage > 0)
+        ? `<span class="pill pill-green">${c} ${rec.wage}</span>`
+        : `<span class="pill" style="background:#f1f5f9;color:var(--muted);">Unmarked</span>`;
+
+    html += `
+      <div class="card">
+        <div class="worker-header">
+          <div>
+            <div class="worker-name">${escapeHtml(w.name)} <span style="font-size:12px;color:var(--muted);font-weight:500;">#${escapeHtml(w.code)}</span></div>
+            <div class="worker-meta">${escapeHtml(w.role || 'Staff')} • Default: ${c} ${w.defaultRate}</div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <div class="section-label">Daily Wage / Attendance</div>
+        <div class="chips">
+          ${presets.map(p => `
+            <button class="chip ${rec.wage === p ? 'active' : ''}" onclick="setWage('${w.id}', ${p})">${c} ${p}</button>
+          `).join('')}
+          <button class="chip off ${rec.wage === 'C' ? 'active' : ''}" onclick="setWage('${w.id}', 'C')">C (Off)</button>
+          <button class="chip ${typeof rec.wage === 'number' && !presets.includes(rec.wage) ? 'active' : ''}" onclick="setCustomWage('${w.id}')">Custom</button>
+        </div>
+
+        <div class="section-label" style="display:flex;justify-content:space-between;">
+          <span>Cash Advance / Loan</span>
+          <span style="color:${rec.loan > 0 ? 'var(--red)' : 'var(--muted)'};">Current: ${c} ${rec.loan || 0}</span>
+        </div>
+        <div class="chips">
+          <button class="chip loan-chip" onclick="addLoan('${w.id}', 50)">+${c} 50</button>
+          <button class="chip loan-chip" onclick="addLoan('${w.id}', 100)">+${c} 100</button>
+          <button class="chip loan-chip" onclick="addLoan('${w.id}', 200)">+${c} 200</button>
+          <button class="chip" onclick="setCustomLoan('${w.id}')">Set / Edit</button>
+          ${rec.loan > 0 ? `<button class="chip" style="color:var(--red);" onclick="addLoan('${w.id}', -${rec.loan})">Clear</button>` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  return html;
+}
+
+function renderMonthly() {
+  const c = state.currency;
+  const stats = getMonthStats(selectedYear, selectedMonth);
+
+  let html = `
+    <div class="card row-between">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select onchange="selectedMonth=parseInt(this.value,10);render();">
+          ${MONTHS.map((m, i) => `<option value="${i}" ${i === selectedMonth ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>
+        <select onchange="selectedYear=parseInt(this.value,10);render();">
+          ${[selectedYear - 1, selectedYear, selectedYear + 1].map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV(false)">⬇ Export CSV</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="lbl">Total Wages</div>
+        <div class="val" style="color:var(--green);">${c} ${stats.grandWage.toLocaleString()}</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Total Loans</div>
+        <div class="val" style="color:var(--red);">${c} ${stats.grandLoan.toLocaleString()}</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Net Payout</div>
+        <div class="val" style="color:${stats.grandNet >= 0 ? 'var(--accent)' : 'var(--red)'};">${c} ${stats.grandNet.toLocaleString()}</div>
+      </div>
+    </div>
+  `;
+
+  if (state.workers.length === 0) {
+    html += `<div class="card empty-state">Add workers in the <strong>Staff & Export</strong> tab to view monthly payroll sheets.</div>`;
+    return html;
+  }
+
+  state.workers.forEach(w => {
+    const s = stats.perWorker[w.id];
+    const net = s.wageTotal - s.loanTotal;
+    const isOpen = !!expandedWorkers[w.id];
+
+    let gridHtml = '';
+    if (isOpen) {
+      let ths = '<th>Type</th>';
+      let wRow = '<td><strong>WAGE</strong></td>';
+      let lRow = '<td><strong>LOAN</strong></td>';
+      for (let d = 1; d <= stats.daysInMonth; d++) {
+        ths += `<th>${d}</th>`;
+        const cell = s.daily[d];
+        const wVal = cell && cell.wage !== null && cell.wage !== undefined ? cell.wage : '-';
+        const lVal = cell && cell.loan > 0 ? cell.loan : '-';
+        wRow += `<td class="${wVal !== '-' ? 'w-cell' : ''}">${wVal}</td>`;
+        lRow += `<td class="${lVal !== '-' ? 'l-cell' : ''}">${lVal}</td>`;
+      }
+      gridHtml = `
+        <div class="grid-scroll">
+          <table class="cal-table">
+            <thead><tr>${ths}</tr></thead>
+            <tbody>
+              <tr>${wRow}</tr>
+              <tr>${lRow}</tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="card">
+        <div class="worker-header">
+          <div>
+            <div class="worker-name">${escapeHtml(w.name)} <span style="font-size:12px;color:var(--muted);">#${escapeHtml(w.code)}</span></div>
+            <div class="worker-meta">${escapeHtml(w.role)} • ${s.daysWorked} days worked${s.offDays ? ` • ${s.offDays} off` : ''}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:15px;font-weight:800;color:${net >= 0 ? 'var(--green)' : 'var(--red)'};">${c} ${net.toLocaleString()}</div>
+            <div style="font-size:11px;color:var(--muted);">Net Payout</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:10px;">
+          <span>Earned: <strong style="color:var(--green);">${c} ${s.wageTotal.toLocaleString()}</strong></span>
+          <span>Advances: <strong style="color:var(--red);">${c} ${s.loanTotal.toLocaleString()}</strong></span>
+        </div>
+        <div class="row-between">
+          <button class="btn btn-outline btn-sm" onclick="toggleGrid('${w.id}')">${isOpen ? '▲ Hide Daily Grid' : '▼ View 31-Day Sheet'}</button>
+          <button class="btn btn-primary btn-sm" onclick="openPayslip('${w.id}')">🧾 Payslip</button>
+        </div>
+        ${gridHtml}
+      </div>
+    `;
+  });
+
+  return html;
+}
+
+function toggleGrid(wId) {
+  expandedWorkers[wId] = !expandedWorkers[wId];
+  render();
+}
+
+function openPayslip(wId) {
+  const w = state.workers.find(x => x.id === wId);
+  if (!w) return;
+  const stats = getMonthStats(selectedYear, selectedMonth);
+  const s = stats.perWorker[wId];
+  const net = s.wageTotal - s.loanTotal;
+  const c = state.currency;
+
+  const lines = [
+    `==============================`,
+    `${state.company.toUpperCase()}`,
+    `PAYSLIP — ${MONTHS[selectedMonth]} ${selectedYear}`,
+    `==============================`,
+    `Worker : ${w.name} (ID: ${w.code})`,
+    `Role   : ${w.role || 'Staff'}`,
+    `Worked : ${s.daysWorked} day(s)`,
+    `------------------------------`,
+    `Gross Wages   : ${c} ${s.wageTotal.toFixed(2)}`,
+    `Less Advances : ${c} ${s.loanTotal.toFixed(2)}`,
+    `------------------------------`,
+    `NET PAYOUT    : ${c} ${net.toFixed(2)}`,
+    `==============================`
+  ];
+  document.getElementById('payslipText').textContent = lines.join('
+');
+  document.getElementById('payslipModal').classList.add('open');
+}
+
+function copyPayslip() {
+  const txt = document.getElementById('payslipText').textContent;
+  navigator.clipboard.writeText(txt).then(() => alert('Payslip copied! Paste into WhatsApp or SMS.'));
+}
+
+function renderStaff() {
+  let html = `
+    <div class="card row-between">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Team Roster (${state.workers.length})</div>
+        <div style="font-size:12px;color:var(--muted);">Manage employees & default daily rates</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openWorkerModal()">+ Add Worker</button>
+    </div>
+  `;
+
+  state.workers.forEach(w => {
+    html += `
+      <div class="card row-between">
+        <div>
+          <div class="worker-name">${escapeHtml(w.name)} <span style="font-size:12px;color:var(--muted);">#${escapeHtml(w.code)}</span></div>
+          <div class="worker-meta">${escapeHtml(w.role)} • Rate: ${state.currency} ${w.defaultRate}/day</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="openWorkerModal('${w.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteWorker('${w.id}')">✕</button>
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">Data Export & Backup</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Export spreadsheet reports compatible with Microsoft Excel & Google Sheets.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-dark btn-sm" onclick="exportCSV(false)">⬇ Export ${MONTHS[selectedMonth]} ${selectedYear} CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV(true)">⬇ Export Full ${selectedYear} CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="exportJSON()">💾 Backup JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="resetAllData()">🗑 Clear All Data</button>
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function openWorkerModal(wId = null) {
+  document.getElementById('editWorkerId').value = wId || '';
+  if (wId) {
+    const w = state.workers.find(x => x.id === wId);
+    document.getElementById('workerModalTitle').textContent = 'Edit Worker';
+    document.getElementById('wCode').value = w.code;
+    document.getElementById('wName').value = w.name;
+    document.getElementById('wRole').value = w.role;
+    document.getElementById('wRate').value = w.defaultRate;
+  } else {
+    document.getElementById('workerModalTitle').textContent = 'Add Worker';
+    document.getElementById('wCode').value = String(1001 + state.workers.length);
+    document.getElementById('wName').value = '';
+    document.getElementById('wRole').value = 'Worker';
+    document.getElementById('wRate').value = state.presets[0] || 75;
+  }
+  document.getElementById('workerModal').classList.add('open');
+}
+
+function saveWorker() {
+  const id = document.getElementById('editWorkerId').value;
+  const code = document.getElementById('wCode').value.trim() || '1001';
+  const name = document.getElementById('wName').value.trim();
+  const role = document.getElementById('wRole').value.trim() || 'Worker';
+  const rate = parseFloat(document.getElementById('wRate').value) || 0;
+  if (!name) { alert('Please enter a worker name.'); return; }
+
+  if (id) {
+    const w = state.workers.find(x => x.id === id);
+    if (w) { w.code = code; w.name = name; w.role = role; w.defaultRate = rate; }
+  } else {
+    state.workers.push({ id: 'w_' + Date.now(), code, name, role, defaultRate: rate });
+  }
+  saveState();
+  closeModal('workerModal');
+  render();
+}
+
+function deleteWorker(wId) {
+  if (!confirm('Remove this worker from the roster?')) return;
+  state.workers = state.workers.filter(w => w.id !== wId);
+  saveState();
+  render();
+}
+
+function exportCSV(fullYear) {
+  const monthsToExport = fullYear ? [0,1,2,3,4,5,6,7,8,9,10,11] : [selectedMonth];
+  const rows = [['Month', 'Year', 'Worker ID', 'Worker Name', 'Role', 'Days Worked', 'Total Wages', 'Total Advances', 'Net Payout']];
+  monthsToExport.forEach(m => {
+    const st = getMonthStats(selectedYear, m);
+    state.workers.forEach(w => {
+      const s = st.perWorker[w.id];
+      rows.push([MONTHS[m], selectedYear, w.code, `"${w.name}"`, `"${w.role}"`, s.daysWorked, s.wageTotal, s.loanTotal, s.wageTotal - s.loanTotal]);
+    });
+  });
+  downloadFile(rows.map(r => r.join(',')).join('
+'), `Payroll_${selectedYear}${fullYear ? '_Annual' : '_' + MONTHS[selectedMonth]}.csv`, 'text/csv');
+}
+
+function exportJSON() {
+  downloadFile(JSON.stringify(state, null, 2), `WageTrack_Backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+}
+
+function resetAllData() {
+  if (!confirm('Delete all stored payroll records and workers? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = loadState();
+  render();
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function render() {
+  const container = document.getElementById('appView');
+  if (currentTab === 'daily') container.innerHTML = renderDaily();
+  else if (currentTab === 'monthly') container.innerHTML = renderMonthly();
+  else container.innerHTML = renderStaff();
+}
+
+init();
+</script>
+</body>
+</html>
